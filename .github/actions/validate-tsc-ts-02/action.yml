@@ -1,0 +1,48 @@
+name: Frozen tsc-ts comparison case
+description: Disposable fork-only validation of two fixed source snapshots
+inputs:
+  phase:
+    required: true
+    description: corpus or timing
+  shard:
+    required: true
+    description: Corpus shard number, or zero for the timing case
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      with:
+        ref: 835cf155521789f21bb62ece7165b07feaea7bef
+        path: baseline
+        persist-credentials: false
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      with:
+        ref: f6bd207df37d7703d9ff53696b3f891106140dab
+        path: candidate
+        persist-credentials: false
+    - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      with:
+        version: 11.1.3
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      with:
+        node-version: 24.22.1
+    - uses: ./.github/actions/llvm-linux
+    - uses: ./.github/actions/zig
+    - name: Build fixed checkouts and restore verified native artifact
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: python3 .github/scripts/validate-tsc-ts-02.py prepare
+    - name: Run unchanged stock gate
+      shell: bash
+      env:
+        VALIDATION_PHASE: ${{ inputs.phase }}
+        VALIDATION_SHARD: ${{ inputs.shard }}
+      run: python3 .github/scripts/validate-tsc-ts-02.py run
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      if: always()
+      with:
+        name: tsc-ts-02-${{ inputs.phase }}-${{ inputs.shard }}
+        path: ${{ runner.temp }}/tsc-ts-02-results
+        retention-days: 1
+        if-no-files-found: warn
