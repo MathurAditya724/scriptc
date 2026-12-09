@@ -1,49 +1,24 @@
-name: Merge preserved tsc-ts 0.2.0 results (fork only)
-run-name: Audit and merge preserved run 48182946363 without rerunning measurements
+name: Time tsc-ts 0.2.0 (fork only)
+run-name: First frozen timing observation after preserved corpus comparison
 on:
   workflow_dispatch:
 permissions:
   contents: read
   actions: read
 jobs:
-  merge:
+  timing:
     if: github.repository == 'MathurAditya724/scriptc' && github.ref_name == 'codex/validate-tsc-ts-02'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.sha }}
-          sparse-checkout: .github
+          sparse-checkout: |
+            .github
+            scripts
           persist-credentials: false
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ./.github/actions/validate-tsc-ts-02
         with:
-          ref: 835cf155521789f21bb62ece7165b07feaea7bef
-          path: baseline
-          persist-credentials: false
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          ref: f6bd207df37d7703d9ff53696b3f891106140dab
-          path: candidate
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: 24.22.1
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          repository: MathurAditya724/scriptc
-          run-id: 48182946363
-          github-token: ${{ github.token }}
-          pattern: tsc-ts-02-*
-          path: reports
-      - name: Audit original run and merge unchanged stock reports
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 .github/scripts/validate-tsc-ts-02.py merge
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: always()
-        with:
-          name: tsc-ts-02-recovered-merge
-          path: validation-merged
-          retention-days: 1
-          if-no-files-found: warn
+          phase: timing
+          shard: "0"
